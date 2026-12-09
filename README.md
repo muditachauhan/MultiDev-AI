@@ -1,23 +1,29 @@
 # MultiDev AI
 
-MultiDev AI is a multi-agent software engineering platform prototype. Its
-Streamlit workspace presents the end-to-end workflow and specialist agent
-capabilities. The current available feature is the Gemini-powered Planner
-Agent, which converts software requirements into a structured engineering plan
-covering assumptions, open questions, architecture, delivery phases, testing,
-and risks.
+MultiDev AI is a full-stack prototype for coordinating AI agents across a
+software engineering workflow. It uses FastAPI for the backend, server-rendered
+HTML, CSS and browser-side JavaScript for the interface, SQLite for workflow
+history, and Gemini for agent reasoning.
 
-The Planner Agent uses Gemini for language understanding and reasoning. Python
-controls the prompt, validates the response structure, and formats the plan.
-It does not yet create files, run code, or coordinate other agents.
-The overview distinguishes available capabilities from roadmap items. Pages
-marked **Planned** describe intended responsibilities and data flow; those
-agents are not implemented in the current build.
+## Implemented workflow
+
+1. **Planner Agent** turns a requirement into a structured project plan.
+2. **Architecture Agent** designs components, data entities, interfaces, and
+   dependencies from the plan.
+3. **Developer Agent** generates a focused set of project files.
+4. **QA Agent** returns acceptance criteria, test cases, test files, and a
+   security review.
+
+The orchestrator runs these agents sequentially, persists progress and results,
+and packages generated source and test files into a downloadable ZIP. Generated
+code and tests are returned for review; the service does not execute them.
+Transient Gemini 503 overload responses are retried once, followed by one attempt
+with the other supported Gemini model. Provider outages can still prevent a run.
 
 ## Requirements
 
 - Python 3.10 or newer
-- A Gemini API key with access to the configured model
+- Gemini API key with access to the selected model
 
 ## Setup on Windows
 
@@ -28,35 +34,25 @@ python -m pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-Open `.env` and replace the placeholder value with your Gemini API key. Keep
-`.env` private; it is excluded by `.gitignore`. You can change the model using
-the `GEMINI_MODEL` setting in `.env`.
+Open `.env` and replace the placeholder with your Gemini API key. Keep `.env`
+private; Git ignores it. The API key is only used on the backend and is never
+returned to the browser.
 
-## Use the UI
-
-```powershell
-streamlit run app.py
-```
-
-Streamlit opens the project workspace in your browser. Use **Project Overview**
-to see the full agent pipeline, then open **Planner Agent** to generate and
-review a plan. The plan is grouped into tabs and can be downloaded as Markdown.
-
-## Use the Planner Agent from the command line
-
-Interactive mode:
+## Start the application
 
 ```powershell
-python main.py
+uvicorn webapp:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Or pass a requirement directly and optionally save the plan as Markdown:
+Open `http://127.0.0.1:8000`. The API reference is available at
+`http://127.0.0.1:8000/docs`.
 
-```powershell
-python main.py "Build a library system where members can borrow and return books"
-python main.py "Build a library system" --output plan.md
-```
+## Workflow data
 
-Requirements are sent to the Gemini API for processing. Do not include secrets
-or private data in a requirement unless you are comfortable sending it to that
-service.
+Workflow records are stored locally in `instance/runs.sqlite3`. Each record
+contains the requirement, selected model, stage statuses, generated outputs,
+and any safe error message. The `instance/` directory is Git-ignored.
+
+The prototype binds to the local machine by default. Add authentication,
+authorization, and deployment-specific configuration before exposing it to
+other users over a network.
